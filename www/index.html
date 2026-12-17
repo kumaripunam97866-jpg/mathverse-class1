@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>MATHVERSE Class 1 - Level 1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-chip" id="hud-gate">Gate 1/40</div>
+    <div class="hud-chip" id="hud-crowd">👥 10</div>
+    <div class="hud-chip" id="hud-coins">🪙 0</div>
+    <button id="voice-btn" class="hud-chip hud-btn" aria-label="Voice on or off">🔊</button>
+  </div>
+
+  <div id="start-screen" class="overlay">
+    <div class="panel start-panel">
+      <div class="brand">MATHVERSE</div>
+      <div class="subtitle">Class 1 • Mathematics</div>
+      <div class="level-badge">Level 1</div>
+      <div class="chapter-name">Numbers and Counting</div>
+      <div class="world-name">🌳 World: Mango Village</div>
+      <ul class="info-list">
+        <li>🚪 40 gates</li>
+        <li>⏱️ 20 second timer</li>
+        <li>🔢 Ginti 1 se 9 tak</li>
+      </ul>
+      <button id="start-btn" class="primary-btn">Khel Shuru Karo ▶</button>
+      <div class="tiny-note">Sahi jawab do, gate kholo, aage badho!</div>
+    </div>
+  </div>
+
+  <div id="question-overlay" class="overlay hidden">
+    <div class="panel question-panel">
+      <div class="q-top">
+        <div class="timer" id="timer">
+          <span id="timer-num">20</span><span class="timer-sec">s</span>
+        </div>
+        <div class="q-progress" id="q-progress">Gate 1 / 40</div>
+      </div>
+      <div class="timer-bar"><div id="timer-fill"></div></div>
+      <div class="question-hi" id="question-hi"></div>
+      <div class="question-en" id="question-en"></div>
+      <div class="visual" id="visual"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="choice-overlay" class="overlay overlay-choice hidden">
+    <div class="choice-wrap">
+      <div class="choice-title">Gate khul gaya! Ek rasta chuno</div>
+      <div class="choice-buttons">
+        <button id="choice-left" class="choice-btn left"></button>
+        <button id="choice-right" class="choice-btn right"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-overlay" class="overlay hidden">
+    <div class="panel result-panel">
+      <div class="result-title">Level 1 Poora Hua! 🎉</div>
+      <div class="stars" id="result-stars">⭐⭐⭐</div>
+      <div class="result-rows">
+        <div class="result-row"><span>Pehli baar me sahi</span><b id="result-accuracy">0%</b></div>
+        <div class="result-row"><span>🗺️ Gates paar</span><b id="result-gates">40/40</b></div>
+        <div class="result-row"><span>🪙 Coins</span><b id="result-coins">0</b></div>
+      </div>
+      <button id="replay-btn" class="primary-btn">Phir Se Khelo 🔁</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
