@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { sfx } from "./audio.js";
 import {
   LEVEL1,
   generateLevel1,
@@ -18,6 +19,7 @@ const VISUAL_CROWD_MAX = 40;
 const MAX_CROWD_SIZE = 40;
 const START_CROWD = 10;
 
+// ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
 const canvas = $("game");
 const hud = $("hud");
@@ -46,7 +48,11 @@ const resultAccuracy = $("result-accuracy");
 const resultGates = $("result-gates");
 const resultCoins = $("result-coins");
 const replayBtn = $("replay-btn");
+const fxLayer = $("fx");
+const hudStreak = $("hud-streak");
+const resultStreak = $("result-streak");
 
+// ---------- Renderer / Scene ----------
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
@@ -71,6 +77,7 @@ const sun = new THREE.DirectionalLight(0xfff3d1, 1.5);
 sun.position.set(-10, 20, -8);
 scene.add(sun);
 
+// Ground + road
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(140, 1400),
   new THREE.MeshLambertMaterial({ color: 0x6fc24a })
@@ -87,6 +94,7 @@ road.rotation.x = -Math.PI / 2;
 road.position.set(0, 0, 520);
 scene.add(road);
 
+// Road edge lines
 const edgeMat = new THREE.MeshBasicMaterial({ color: 0xf5e6c8 });
 const edgeGeo = new THREE.PlaneGeometry(0.16, 1400);
 for (const x of [-3.2, 3.2]) {
@@ -96,6 +104,7 @@ for (const x of [-3.2, 3.2]) {
   scene.add(edge);
 }
 
+// Road dashes (only along the play path)
 const dashGeo = new THREE.PlaneGeometry(0.18, 2.4);
 const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const dashCount = Math.floor(540 / 8);
@@ -109,6 +118,7 @@ for (let i = 0; i < dashCount; i++) {
 }
 scene.add(dashes);
 
+// Mango trees on both sides (Mango Village theme)
 const treeRng = mulberry32(777);
 const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 2.2, 6);
 const canopyGeo = new THREE.SphereGeometry(1.5, 8, 6);
@@ -145,6 +155,7 @@ for (let i = 0; i < 44; i++) {
   scene.add(tree);
 }
 
+// Gates
 const gates = [];
 const gateColors = [0xffb703, 0x38bdf8, 0xfb7185, 0x8b5cf6];
 const postGeo = new THREE.BoxGeometry(0.3, 3.5, 0.3);
@@ -176,6 +187,7 @@ for (let i = 0; i < TOTAL; i++) {
   gates.push({ group: g, barrier, z, open: false });
 }
 
+// Crowd
 const crowd = new THREE.Group();
 scene.add(crowd);
 
@@ -219,8 +231,9 @@ function setCrowdSize(size) {
   }
 }
 
+// ---------- State ----------
 const state = {
-  phase: "start",
+  phase: "start", // start | run | question | opening | choice | passing | done
   gateIndex: 0,
   crowdSize: START_CROWD,
   firstTryCorrect: 0,
@@ -240,8 +253,33 @@ const state = {
   extraSeq: 0,
   extraRng: mulberry32(99173),
   elapsed: 0,
+  streak: 0,
+  bestStreak: 0,
+  cheer: 0,
+  shake: 0,
+  lastTickSec: Infinity,
 };
 
+const CONFETTI_COLORS = ["#ffb703", "#fb7185", "#38bdf8", "#22c55e", "#a855f7", "#f97316", "#facc15"];
+
+function burstConfetti(count = 40) {
+  if (!fxLayer) return;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("span");
+    p.className = "confetti";
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+    p.style.animationDuration = `${1.1 + Math.random() * 1.1}s`;
+    p.style.animationDelay = `${Math.random() * 0.25}s`;
+    p.style.setProperty("--rot", `${Math.random() * 720 - 360}deg`);
+    p.style.width = `${6 + Math.random() * 8}px`;
+    p.style.height = `${10 + Math.random() * 10}px`;
+    p.addEventListener("animationend", () => p.remove());
+    fxLayer.appendChild(p);
+  }
+}
+
+// ---------- Helpers ----------
 function stopTimer() {
   if (state.timerHandle) {
     clearInterval(state.timerHandle);
@@ -263,12 +301,18 @@ function updateTimerUI() {
 function startTimer() {
   stopTimer();
   state.timerLeft = TIMER_SECONDS;
+  state.lastTickSec = Infinity;
   state.timerEnd = performance.now() + TIMER_SECONDS * 1000;
   updateTimerUI();
   state.timerHandle = setInterval(() => {
     if (state.phase !== "question") return;
     state.timerLeft = Math.max(0, (state.timerEnd - performance.now()) / 1000);
     updateTimerUI();
+    const sec = Math.ceil(state.timerLeft);
+    if (state.timerLeft > 0 && state.timerLeft <= 5 && sec !== state.lastTickSec) {
+      state.lastTickSec = sec;
+      sfx.tick();
+    }
     if (state.timerLeft <= 0) {
       stopTimer();
       handleTimeout();
@@ -303,12 +347,17 @@ function updateHUD() {
   hudCrowd.textContent = `👥 ${state.crowdSize}`;
   hudCoins.textContent = `🪙 ${state.coins}`;
   voiceBtn.textContent = state.voiceOn ? "🔊" : "🔇";
+  if (hudStreak) {
+    hudStreak.textContent = `🔥 ${state.streak}`;
+    hudStreak.classList.toggle("hidden", state.streak < 2);
+  }
 }
 
 function setOptionsDisabled(disabled) {
   for (const b of optionsEl.querySelectorAll("button")) b.disabled = disabled;
 }
 
+// ---------- Game flow ----------
 function resetGame() {
   stopTimer();
   stopSpeaking();
@@ -322,8 +371,13 @@ function resetGame() {
   state.busy = false;
   state.choices = null;
   state.elapsed = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.cheer = 0;
+  state.shake = 0;
+  state.lastTickSec = Infinity;
   state.extraSeq = 0;
-  state.extraRng = mulberry32(99173 + (Date.now() % 1000));
+  state.extraRng = mulberry32(99173 + Date.now() % 1000);
 
   state.levelQuestions = generateLevel1();
   state.usedKeys = new Set(state.levelQuestions.map(questionKey));
@@ -345,6 +399,7 @@ function resetGame() {
 }
 
 function startGame() {
+  sfx.init();
   resetGame();
   startScreen.classList.add("hidden");
   hud.classList.remove("hidden");
@@ -389,6 +444,7 @@ function displayQuestion(q) {
   questionOverlay.classList.remove("hidden");
   updateTimerUI();
   startTimer();
+  sfx.pop();
   speak(q.question_hi);
 }
 
@@ -402,10 +458,22 @@ function handleAnswer(value, btn) {
     state.busy = true;
     setOptionsDisabled(true);
     btn.classList.add("correct");
-    if (state.attemptsThisGate === 0) state.firstTryCorrect++;
-    state.coins += 5;
+    if (state.attemptsThisGate === 0) {
+      state.firstTryCorrect++;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    }
+    const bonus = state.streak >= 2 ? Math.min(state.streak - 1, 5) : 0;
+    state.coins += 5 + bonus;
+    state.cheer = 1.0;
     updateHUD();
-    feedbackEl.textContent = "Sahi jawab! Gate khul raha hai 🎉";
+    sfx.correct();
+    if (bonus > 0) {
+      sfx.streak();
+      feedbackEl.textContent = `🔥 ${state.streak} lagatar sahi! +${5 + bonus} coins`;
+    } else {
+      feedbackEl.textContent = "Sahi jawab! Gate khul raha hai 🎉";
+    }
     feedbackEl.className = "feedback good";
     stopSpeaking();
     setTimeout(openGate, 650);
@@ -415,6 +483,9 @@ function handleAnswer(value, btn) {
     setOptionsDisabled(true);
     btn.classList.add("wrong");
     state.attemptsThisGate++;
+    state.streak = 0;
+    updateHUD();
+    sfx.wrong();
     feedbackEl.textContent = "Oops! Galat jawab. Naya sawaal aa raha hai...";
     feedbackEl.className = "feedback bad";
     stopSpeaking();
@@ -426,6 +497,9 @@ function handleTimeout() {
   if (state.busy || state.phase !== "question") return;
   state.busy = true;
   state.attemptsThisGate++;
+  state.streak = 0;
+  updateHUD();
+  sfx.wrong();
   setOptionsDisabled(true);
   feedbackEl.textContent = "Time up! Naya sawaal aa raha hai...";
   feedbackEl.className = "feedback bad";
@@ -452,6 +526,10 @@ function openGate() {
   const gate = gates[state.gateIndex];
   gate.open = true;
   state.phase = "opening";
+  state.cheer = 1.3;
+  state.shake = 0.22;
+  sfx.gateOpen();
+  burstConfetti(34);
   updateHUD();
   setTimeout(showChoice, 750);
 }
@@ -470,6 +548,7 @@ function buildChoices(n) {
     .map((d) => ({ label: d.label, apply: d.apply, result: d.apply(n) }))
     .filter((d) => d.result >= 1 && d.result <= MAX_CROWD_SIZE);
 
+  // Shuffle, prefer two different results.
   const pool = valid.slice();
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -499,6 +578,7 @@ function applyChoice(side) {
   state.passTargetZ = gates[state.gateIndex].z + STOP_OFFSET + 0.4;
   state.phase = "passing";
   choiceOverlay.classList.add("hidden");
+  sfx.whoosh();
   updateHUD();
 }
 
@@ -512,9 +592,13 @@ function finishLevel() {
   resultAccuracy.textContent = `${Math.round(accuracy * 100)}%`;
   resultGates.textContent = `${TOTAL}/${TOTAL}`;
   resultCoins.textContent = String(state.coins);
+  if (resultStreak) resultStreak.textContent = `🔥 ${state.bestStreak}`;
   resultOverlay.classList.remove("hidden");
+  sfx.win();
+  burstConfetti(100);
 }
 
+// ---------- Update loop ----------
 function updateGates(dt) {
   for (const gate of gates) {
     const targetY = gate.open ? 4.9 : 1.68;
@@ -525,9 +609,10 @@ function updateGates(dt) {
 }
 
 function updateCrowdBounce(t) {
+  const cheer = state.cheer > 0;
   const moving = state.phase === "run" || state.phase === "passing";
-  const amp = moving ? 0.11 : 0.035;
-  const speed = moving ? 11 : 3;
+  const amp = cheer ? 0.46 : moving ? 0.11 : 0.035;
+  const speed = cheer ? 17 : moving ? 11 : 3;
   for (const m of crowd.children) {
     m.position.y = Math.abs(Math.sin(t * speed + m.userData.phase)) * amp;
   }
@@ -535,6 +620,7 @@ function updateCrowdBounce(t) {
 
 function update(dt, t) {
   state.elapsed += dt;
+  if (state.cheer > 0) state.cheer = Math.max(0, state.cheer - dt);
 
   if (state.phase === "run") {
     crowd.position.z += RUN_SPEED * dt;
@@ -551,6 +637,7 @@ function update(dt, t) {
     if (crowd.position.z >= state.passTargetZ) {
       crowd.position.z = state.passTargetZ;
       state.coins += 2;
+      sfx.coin();
       state.gateIndex++;
       if (state.gateIndex >= TOTAL) {
         updateHUD();
@@ -565,9 +652,15 @@ function update(dt, t) {
   updateCrowdBounce(t);
   updateGates(dt);
 
+  // Camera follows the crowd slightly behind.
   const cz = crowd.position.z;
   const cx = crowd.position.x;
   camera.position.set(cx * 0.35, 4.9, cz - 8.8);
+  if (state.shake > 0) {
+    state.shake = Math.max(0, state.shake - dt);
+    camera.position.x += (Math.random() - 0.5) * state.shake * 1.1;
+    camera.position.y += (Math.random() - 0.5) * state.shake * 1.1;
+  }
   camera.lookAt(cx * 0.55, 1.5, cz + 7.6);
 }
 
@@ -580,11 +673,13 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+// ---------- Events ----------
 startBtn.addEventListener("click", startGame);
 replayBtn.addEventListener("click", startGame);
 choiceLeft.addEventListener("click", () => applyChoice("left"));
 choiceRight.addEventListener("click", () => applyChoice("right"));
 voiceBtn.addEventListener("click", () => {
+  sfx.init();
   state.voiceOn = !state.voiceOn;
   voiceBtn.textContent = state.voiceOn ? "🔊" : "🔇";
   if (!state.voiceOn) stopSpeaking();
@@ -601,5 +696,6 @@ window.addEventListener("resize", () => {
 
 document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
 
+// ---------- Init ----------
 resetGame();
 animate();
