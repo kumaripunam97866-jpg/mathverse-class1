@@ -1,0 +1,8 @@
+{
+  "appId": "com.mathverse.class1",
+  "appName": "MATHVERSE Class 1",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#87ceeb"
+  }
+}
