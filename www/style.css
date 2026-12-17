@@ -27,6 +27,7 @@ html, body {
   display: none !important;
 }
 
+/* ---------- HUD ---------- */
 #hud {
   position: fixed;
   top: 0;
@@ -60,6 +61,43 @@ html, body {
   padding: 6px 12px;
 }
 
+.hud-chip.streak {
+  background: linear-gradient(180deg, #ff9f1c, #f97316);
+  color: #3d2200;
+  border-color: #ffe08a;
+  animation: streakPop 0.3s ease;
+}
+
+@keyframes streakPop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Confetti ---------- */
+#fx {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti {
+  position: absolute;
+  top: -24px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to { transform: translateY(110vh) rotate(var(--rot, 540deg)); opacity: 0.85; }
+}
+
+/* ---------- Overlays ---------- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -83,6 +121,7 @@ html, body {
   text-align: center;
 }
 
+/* ---------- Start ---------- */
 .start-panel {
   max-width: 380px;
   padding: 26px 20px;
@@ -165,6 +204,7 @@ html, body {
   color: #7a8f85;
 }
 
+/* ---------- Question ---------- */
 .question-panel {
   padding: 16px 14px 18px;
   border-color: #7bdff2;
@@ -335,6 +375,7 @@ html, body {
 .feedback.good { color: #15803d; }
 .feedback.bad { color: #c2410c; }
 
+/* ---------- Choice overlay ---------- */
 .overlay-choice {
   align-items: flex-end;
   background: linear-gradient(180deg, rgba(4, 24, 18, 0.05) 30%, rgba(4, 24, 18, 0.72));
@@ -388,6 +429,7 @@ html, body {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
 }
 
+/* ---------- Result ---------- */
 .result-panel {
   max-width: 380px;
 }

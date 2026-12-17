@@ -10,13 +10,16 @@
 <body>
   <canvas id="game"></canvas>
 
+  <!-- Top HUD -->
   <div id="hud" class="hidden">
     <div class="hud-chip" id="hud-gate">Gate 1/40</div>
     <div class="hud-chip" id="hud-crowd">👥 10</div>
     <div class="hud-chip" id="hud-coins">🪙 0</div>
+    <div class="hud-chip streak hidden" id="hud-streak">🔥 0</div>
     <button id="voice-btn" class="hud-chip hud-btn" aria-label="Voice on or off">🔊</button>
   </div>
 
+  <!-- Start screen -->
   <div id="start-screen" class="overlay">
     <div class="panel start-panel">
       <div class="brand">MATHVERSE</div>
@@ -34,6 +37,7 @@
     </div>
   </div>
 
+  <!-- Question popup -->
   <div id="question-overlay" class="overlay hidden">
     <div class="panel question-panel">
       <div class="q-top">
@@ -51,6 +55,7 @@
     </div>
   </div>
 
+  <!-- Left / Right choice after gate opens -->
   <div id="choice-overlay" class="overlay overlay-choice hidden">
     <div class="choice-wrap">
       <div class="choice-title">Gate khul gaya! Ek rasta chuno</div>
@@ -61,6 +66,7 @@
     </div>
   </div>
 
+  <!-- Result screen -->
   <div id="result-overlay" class="overlay hidden">
     <div class="panel result-panel">
       <div class="result-title">Level 1 Poora Hua! 🎉</div>
@@ -69,11 +75,13 @@
         <div class="result-row"><span>Pehli baar me sahi</span><b id="result-accuracy">0%</b></div>
         <div class="result-row"><span>🗺️ Gates paar</span><b id="result-gates">40/40</b></div>
         <div class="result-row"><span>🪙 Coins</span><b id="result-coins">0</b></div>
+        <div class="result-row"><span>🔥 Best streak</span><b id="result-streak">🔥 0</b></div>
       </div>
       <button id="replay-btn" class="primary-btn">Phir Se Khelo 🔁</button>
     </div>
   </div>
 
+  <div id="fx"></div>
   <script src="game.js"></script>
 </body>
 </html>
