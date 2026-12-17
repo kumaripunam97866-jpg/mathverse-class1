@@ -1,0 +1,21 @@
+{
+  "name": "mathverse-class1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MATHVERSE Class 1 Mathematics - 3D crowd runner learning game (Level 1)",
+  "scripts": {
+    "build:web": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "serve": "node scripts/build.mjs && node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "esbuild": "^0.25.0"
+  }
+}
